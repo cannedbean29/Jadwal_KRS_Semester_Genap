@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cek Bentrok Jadwal</title>
+</head>
+<body>
+
+<h2>Daftar Jadwal</h2>
+
+<table border="1">
+<thead>
+<tr>
+<th>Pilih</th>
+<th>Matkul</th>
+<th>Kelas</th>
+<th>Hari</th>
+<th>Jam</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+
+<h3>Jadwal Dipilih</h3>
+<ul id="pilihan"></ul>
+
+<script>
+let pilihan = [];
+let semuaJadwal = [];
+
+fetch("krs_jadwal.json")
+.then(res => res.json())
+.then(data => {
+    semuaJadwal = konversiJadwal(data.mata_kuliah);
+    tampilkan(semuaJadwal);
+});
+
+/* Ubah format jadwal menjadi per-barisan */
+function konversiJadwal(matkulList){
+    let hasil = [];
+
+    matkulList.forEach(mk => {
+        ["jadwal_1","jadwal_2","jadwal_3"].forEach(key => {
+            if(!mk[key]) return;
+
+            // contoh: "RABU, 07:00-08:40"
+            let [hari, jam] = mk[key].split(",");
+            let [mulai, selesai] = jam.trim().split("-");
+
+            hasil.push({
+                kode: mk.kode_mk,
+                nama: mk.nama,
+                kelas: mk.kelompok,
+                hari: hari.trim(),
+                mulai: mulai,
+                selesai: selesai
+            });
+        });
+    });
+
+    return hasil;
+}
+
+function tampilkan(data){
+    const tbody = document.getElementById("tbody");
+    tbody.innerHTML = "";
+
+    data.forEach(j => {
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+            <td><button onclick='pilih(${JSON.stringify(j)})'>Pilih</button></td>
+            <td>${j.nama}</td>
+            <td>${j.kelas}</td>
+            <td>${j.hari}</td>
+            <td>${j.mulai} - ${j.selesai}</td>
+        `;
+
+        tbody.appendChild(tr);
+    });
+}
+
+function bentrok(a, b){
+    if(a.hari !== b.hari) return false;
+
+    return (
+        a.mulai < b.selesai &&
+        a.selesai > b.mulai
+    );
+}
+
+function pilih(jBaru){
+    for(let j of pilihan){
+        if(bentrok(j, jBaru)){
+            alert("Jadwal bentrok!");
+            return;
+        }
+    }
+
+    pilihan.push(jBaru);
+    renderPilihan();
+}
+
+function renderPilihan(){
+    const ul = document.getElementById("pilihan");
+    ul.innerHTML = "";
+
+    pilihan.forEach(j => {
+        const li = document.createElement("li");
+        li.textContent =
+            j.nama + " | " +
+            j.hari + " " +
+            j.mulai + "-" + j.selesai;
+        ul.appendChild(li);
+    });
+}
+</script>
+
+</body>
+</html>
